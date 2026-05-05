@@ -3,9 +3,9 @@
 Full-stack task management app — Spring Boot + React + MySQL + JWT.
 
 ## Stack
-- **Backend**: Java 17, Spring Boot 3.2, Spring Security, JWT
+- **Backend**: Java 17, Spring Boot 3.2, Spring Security, JWT, Swagger/OpenAPI 3
 - **Frontend**: React 18, React Router, Axios
-- **Database**: MySQL
+- **Database**: MySQL (H2 for tests)
 - **Deploy**: Railway (Docker)
 
 ## Project Structure
@@ -53,6 +53,40 @@ npm install
 npm start
 # Runs on http://localhost:3000
 ```
+
+## Swagger UI
+
+Once the backend is running, open:
+
+```
+http://localhost:8080/swagger-ui/index.html
+```
+
+- All endpoints are documented with request/response schemas
+- Click "Authorize" and paste your JWT token (from `/api/auth/login`) to test protected endpoints
+- Token format: `Bearer <your-token>` — just paste the raw token, the `Bearer` prefix is added automatically
+
+## Running Tests
+
+```bash
+cd backend
+mvn test
+```
+
+Tests use H2 in-memory database — no MySQL required. Coverage includes:
+
+| Layer | Tests |
+|-------|-------|
+| `JwtUtil` | token generation, extraction, validation, expiry |
+| `AuthServiceImpl` | register, login, duplicate email, null role |
+| `UserServiceImpl` | getAllUsers, getUserById, getCurrentUser, toDTO |
+| `ProjectServiceImpl` | CRUD, addMember, removeMember, role-based access |
+| `TaskServiceImpl` | CRUD, status update, dashboard stats (admin/member) |
+| `AuthController` | register/login success, validation errors, conflict |
+| `UserController` | /me, /all (ADMIN only), /id, unauthenticated |
+| `ProjectController` | CRUD, member management, role enforcement |
+| `TaskController` | CRUD, status patch, dashboard, role enforcement |
+| `GlobalExceptionHandler` | CustomException, 404, 400 validation, 500 |
 
 ## API Endpoints
 
