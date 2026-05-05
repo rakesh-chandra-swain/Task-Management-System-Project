@@ -1,6 +1,12 @@
 import axios from 'axios';
 
-const API = axios.create({ baseURL: '/api' });
+// Docker: nginx proxies /api → backend:8080 (set REACT_APP_API_URL="" in docker build)
+// Local dev: hits localhost:8080 directly
+const BASE_URL = process.env.REACT_APP_API_URL !== undefined
+  ? (process.env.REACT_APP_API_URL || '/api')
+  : 'http://localhost:8080/api';
+
+const API = axios.create({ baseURL: BASE_URL });
 
 // Attach JWT token to every request
 API.interceptors.request.use((config) => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getTasks, getMyTasks, createTask, updateTaskStatus, deleteTask, getProjects, getAllUsers } from '../services/api';
+import { getTasks, getMyTasks, getProjects, createTask, updateTaskStatus, deleteTask, getAllUsers } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const STATUS_COLORS = { TODO: '#6c757d', IN_PROGRESS: '#f77f00', DONE: '#2ec4b6' };
@@ -34,19 +34,35 @@ const Tasks = () => {
   const [form, setForm] = useState({ title: '', description: '', status: 'TODO', dueDate: '', projectId: '', assignedToId: '' });
 
   const load = async () => {
-    if (projectFilter) {
-      const r = await getTasks(projectFilter);
-      setTasks(r.data);
-    } else {
-      const r = await getMyTasks();
-      setTasks(r.data);
+    try {
+      if (projectFilter) {
+        // Viewing a specific project's tasks
+        const r = await getTasks(projectFilter);
+        setTasks(r.data);
+      } else if (isAdmin()) {
+        // Admin with no filter: load tasks from ALL projects
+        const projectsRes = await getProjects();
+        const allProjects = projectsRes.data;
+        if (allProjects.length === 0) { setTasks([]); return; }
+        const results = await Promise.all(allProjects.map(p => getTasks(p.id)));
+        const all = results.flatMap(r => r.data);
+        // deduplicate by id
+        const unique = Array.from(new Map(all.map(t => [t.id, t])).values());
+        setTasks(unique);
+      } else {
+        // Member: only tasks assigned to them
+        const r = await getMyTasks();
+        setTasks(r.data);
+      }
+    } catch (err) {
+      console.error('Failed to load tasks', err);
     }
   };
 
   useEffect(() => {
     load();
-    getProjects().then(r => setProjects(r.data));
-    if (isAdmin()) getAllUsers().then(r => setUsers(r.data));
+    getProjects().then(r => setProjects(r.data)).catch(() => {});
+    if (isAdmin()) getAllUsers().then(r => setUsers(r.data)).catch(() => {});
   }, [projectFilter]);
 
   const handleCreate = async (e) => {
@@ -76,7 +92,7 @@ const Tasks = () => {
   return (
     <div style={s.page}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-        <h1 style={s.heading}>{projectFilter ? 'Project Tasks' : 'My Tasks'}</h1>
+        <h1 style={s.heading}>{projectFilter ? 'Project Tasks' : isAdmin() ? 'All Tasks' : 'My Tasks'}</h1>
         {isAdmin() && <button style={s.btn} onClick={() => setShowModal(true)}>+ New Task</button>}
       </div>
 
