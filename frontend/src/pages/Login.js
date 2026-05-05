@@ -48,7 +48,10 @@ const Login = () => {
             onChange={e => setForm({ ...form, password: e.target.value })} required />
           <button style={s.btn} type="submit">Sign In</button>
         </form>
-        <p style={s.link}>Don't have an account? <Link to="/register">Register</Link></p>
+        <p style={s.link}>Don't have an account? <Link to="/register">Register</Link>
+          <span style={{ margin: '0 8px' }}>·</span>
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
       </div>
     </div>
   );

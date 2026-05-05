@@ -1,6 +1,7 @@
 package com.taskmanager.service;
 
 import com.taskmanager.dto.ProjectDTO;
+import com.taskmanager.dto.UserDTO;
 import com.taskmanager.entity.Project;
 import com.taskmanager.entity.ProjectMember;
 import com.taskmanager.entity.User;
@@ -10,11 +11,11 @@ import com.taskmanager.repository.ProjectMemberRepository;
 import com.taskmanager.repository.ProjectRepository;
 import com.taskmanager.repository.UserRepository;
 import com.taskmanager.service.impl.ProjectServiceImpl;
+import com.taskmanager.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -34,20 +35,27 @@ class ProjectServiceImplTest {
     @Mock private ProjectMemberRepository projectMemberRepository;
     @Mock private UserServiceImpl userService;
 
-    @InjectMocks private ProjectServiceImpl projectService;
+    // Manually construct to avoid Mockito @InjectMocks ambiguity with concrete class
+    private ProjectServiceImpl projectService;
 
     private User admin;
     private User member;
     private Project project;
+    private UserDTO adminDTO;
 
     @BeforeEach
     void setUp() {
+        projectService = new ProjectServiceImpl(
+                projectRepository, userRepository, projectMemberRepository, userService);
+
         admin = User.builder().id(1L).name("Admin").email("admin@test.com")
                 .role(User.Role.ADMIN).build();
         member = User.builder().id(2L).name("Member").email("member@test.com")
                 .role(User.Role.MEMBER).build();
         project = Project.builder().id(10L).name("Alpha").description("Desc")
                 .createdBy(admin).tasks(new ArrayList<>()).build();
+        adminDTO = UserDTO.builder().id(1L).name("Admin")
+                .email("admin@test.com").role(User.Role.ADMIN).build();
     }
 
     @Test
@@ -58,9 +66,7 @@ class ProjectServiceImplTest {
         when(userService.findByEmail("admin@test.com")).thenReturn(admin);
         when(projectRepository.save(any(Project.class))).thenReturn(project);
         when(projectMemberRepository.findByProjectId(10L)).thenReturn(List.of());
-        when(userService.toDTO(admin)).thenReturn(
-                com.taskmanager.dto.UserDTO.builder().id(1L).name("Admin")
-                        .email("admin@test.com").role(User.Role.ADMIN).build());
+        when(userService.toDTO(admin)).thenReturn(adminDTO);
 
         ProjectDTO result = projectService.createProject(dto, "admin@test.com");
 
@@ -73,9 +79,7 @@ class ProjectServiceImplTest {
     void getProjectById_found() {
         when(projectRepository.findById(10L)).thenReturn(Optional.of(project));
         when(projectMemberRepository.findByProjectId(10L)).thenReturn(List.of());
-        when(userService.toDTO(admin)).thenReturn(
-                com.taskmanager.dto.UserDTO.builder().id(1L).name("Admin")
-                        .email("admin@test.com").role(User.Role.ADMIN).build());
+        when(userService.toDTO(admin)).thenReturn(adminDTO);
 
         ProjectDTO result = projectService.getProjectById(10L);
 
@@ -98,9 +102,7 @@ class ProjectServiceImplTest {
         when(userService.findByEmail("admin@test.com")).thenReturn(admin);
         when(projectRepository.findAll()).thenReturn(List.of(project));
         when(projectMemberRepository.findByProjectId(10L)).thenReturn(List.of());
-        when(userService.toDTO(admin)).thenReturn(
-                com.taskmanager.dto.UserDTO.builder().id(1L).name("Admin")
-                        .email("admin@test.com").role(User.Role.ADMIN).build());
+        when(userService.toDTO(admin)).thenReturn(adminDTO);
 
         List<ProjectDTO> result = projectService.getAllProjects("admin@test.com");
 
@@ -114,9 +116,7 @@ class ProjectServiceImplTest {
         when(userService.findByEmail("member@test.com")).thenReturn(member);
         when(projectRepository.findAllAccessibleByUser(member)).thenReturn(List.of(project));
         when(projectMemberRepository.findByProjectId(10L)).thenReturn(List.of());
-        when(userService.toDTO(admin)).thenReturn(
-                com.taskmanager.dto.UserDTO.builder().id(1L).name("Admin")
-                        .email("admin@test.com").role(User.Role.ADMIN).build());
+        when(userService.toDTO(admin)).thenReturn(adminDTO);
 
         List<ProjectDTO> result = projectService.getAllProjects("member@test.com");
 
@@ -133,9 +133,7 @@ class ProjectServiceImplTest {
         when(projectRepository.findById(10L)).thenReturn(Optional.of(project));
         when(projectRepository.save(project)).thenReturn(project);
         when(projectMemberRepository.findByProjectId(10L)).thenReturn(List.of());
-        when(userService.toDTO(admin)).thenReturn(
-                com.taskmanager.dto.UserDTO.builder().id(1L).name("Admin")
-                        .email("admin@test.com").role(User.Role.ADMIN).build());
+        when(userService.toDTO(admin)).thenReturn(adminDTO);
 
         ProjectDTO result = projectService.updateProject(10L, dto, "admin@test.com");
 

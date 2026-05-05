@@ -14,12 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,15 +33,19 @@ class TaskServiceImplTest {
     @Mock private ProjectRepository projectRepository;
     @Mock private UserServiceImpl userService;
 
-    @InjectMocks private TaskServiceImpl taskService;
+    // Manually construct to avoid Mockito @InjectMocks ambiguity with concrete class
+    private TaskServiceImpl taskService;
 
     private User admin;
     private User member;
     private Project project;
     private Task task;
+    private UserDTO memberDTO;
 
     @BeforeEach
     void setUp() {
+        taskService = new TaskServiceImpl(taskRepository, projectRepository, userService);
+
         admin = User.builder().id(1L).name("Admin").email("admin@test.com")
                 .role(User.Role.ADMIN).build();
         member = User.builder().id(2L).name("Member").email("member@test.com")
@@ -51,6 +53,7 @@ class TaskServiceImplTest {
         project = Project.builder().id(10L).name("Alpha").createdBy(admin).build();
         task = Task.builder().id(100L).title("Fix bug").description("Critical")
                 .status(Task.Status.TODO).project(project).assignedTo(member).build();
+        memberDTO = UserDTO.builder().id(2L).name("Member").email("member@test.com").build();
     }
 
     @Test
@@ -99,8 +102,7 @@ class TaskServiceImplTest {
     @DisplayName("getTaskById - found returns DTO")
     void getTaskById_found() {
         when(taskRepository.findById(100L)).thenReturn(Optional.of(task));
-        when(userService.toDTO(member)).thenReturn(
-                UserDTO.builder().id(2L).name("Member").email("member@test.com").build());
+        when(userService.toDTO(member)).thenReturn(memberDTO);
 
         TaskDTO result = taskService.getTaskById(100L);
 
@@ -122,8 +124,7 @@ class TaskServiceImplTest {
     @DisplayName("getTasksByProject - returns list of DTOs")
     void getTasksByProject_returnsList() {
         when(taskRepository.findByProjectId(10L)).thenReturn(List.of(task));
-        when(userService.toDTO(member)).thenReturn(
-                UserDTO.builder().id(2L).name("Member").build());
+        when(userService.toDTO(member)).thenReturn(memberDTO);
 
         List<TaskDTO> result = taskService.getTasksByProject(10L);
 
@@ -136,8 +137,7 @@ class TaskServiceImplTest {
     void getTasksByUser_returnsList() {
         when(userService.findByEmail("member@test.com")).thenReturn(member);
         when(taskRepository.findByAssignedTo(member)).thenReturn(List.of(task));
-        when(userService.toDTO(member)).thenReturn(
-                UserDTO.builder().id(2L).name("Member").build());
+        when(userService.toDTO(member)).thenReturn(memberDTO);
 
         List<TaskDTO> result = taskService.getTasksByUser("member@test.com");
 
@@ -152,10 +152,9 @@ class TaskServiceImplTest {
 
         when(taskRepository.findById(100L)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
-        when(userService.toDTO(member)).thenReturn(
-                UserDTO.builder().id(2L).name("Member").build());
+        when(userService.toDTO(member)).thenReturn(memberDTO);
 
-        TaskDTO result = taskService.updateTask(100L, dto, "admin@test.com");
+        taskService.updateTask(100L, dto, "admin@test.com");
 
         assertThat(task.getTitle()).isEqualTo("Updated");
         assertThat(task.getStatus()).isEqualTo(Task.Status.IN_PROGRESS);
@@ -167,10 +166,9 @@ class TaskServiceImplTest {
     void updateTaskStatus_success() {
         when(taskRepository.findById(100L)).thenReturn(Optional.of(task));
         when(taskRepository.save(task)).thenReturn(task);
-        when(userService.toDTO(member)).thenReturn(
-                UserDTO.builder().id(2L).name("Member").build());
+        when(userService.toDTO(member)).thenReturn(memberDTO);
 
-        TaskDTO result = taskService.updateTaskStatus(100L, Task.Status.DONE, "member@test.com");
+        taskService.updateTaskStatus(100L, Task.Status.DONE, "member@test.com");
 
         assertThat(task.getStatus()).isEqualTo(Task.Status.DONE);
     }
